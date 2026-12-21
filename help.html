@@ -8,4 +8,43 @@ function copy(id,value,original){const el=document.getElementById(id);navigator.
 document.getElementById("copyLink").onclick=()=>copy("copyLink",friendMsg,"Copy a message to a friend");
 document.getElementById("copyPost").onclick=()=>copy("copyPost",msg,"Copy a share message");
 document.getElementById("copyDetails").onclick=()=>copy("copyDetails",details,"Copy book details");
-</script></body></html>
+</script><script>
+/* Author website notifications: browser-based new visitor and button clicks. */
+(function () {
+  const endpoint = 'https://script.google.com/macros/s/AKfycbymnbCYX8vXoJVXZLzsfo3YqA_XjufJothbjTdKWKVG27GxSmkbq1gpGI0mtNpz1HOG/exec';
+  const visitorKey = 'markoneilbooks_author_visitor_v1';
+  const seenKey = 'markoneilbooks_author_seen_v1';
+  let visitor = '';
+  let isNew = false;
+  try {
+    visitor = localStorage.getItem(visitorKey) || '';
+    if (!/^[a-zA-Z0-9_-]{12,80}$/.test(visitor)) {
+      visitor = 'visitor_' + (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '') : Math.random().toString(36).slice(2) + Date.now().toString(36));
+      localStorage.setItem(visitorKey, visitor);
+    }
+    isNew = localStorage.getItem(seenKey) !== 'yes';
+  } catch (error) {
+    visitor = 'visitor_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+    isNew = false; // Avoid repeated notifications when browser storage is unavailable.
+  }
+  function track(event) {
+    const data = new URLSearchParams({ event: event, visitor: visitor });
+    try {
+      if (navigator.sendBeacon && navigator.sendBeacon(endpoint, data)) return true;
+      fetch(endpoint, { method: 'POST', mode: 'no-cors', body: data, keepalive: true }).catch(function () {});
+      return true;
+    } catch (error) { return false; }
+  }
+  if (isNew && track('author_new_visitor')) {
+    try { localStorage.setItem(seenKey, 'yes'); } catch (error) {}
+  }
+  document.addEventListener('click', function (event) {
+    const link = event.target.closest('a');
+    if (!link) return;
+    const label = (link.textContent || '').trim().toLowerCase();
+    if (label === 'get the book') track('author_get_book');
+    if (label === 'i’d love to help!' || label === "i'd love to help!") track('author_help_click');
+  });
+})();
+</script>
+</body></html>
