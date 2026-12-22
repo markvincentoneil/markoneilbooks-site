@@ -46,7 +46,7 @@
     try {
       const destination = new URL(link.href, window.location.href);
       const host = destination.hostname.toLowerCase();
-      if (/^(www\\.)?amazon\\.[a-z.]+$/.test(host)) track('author_amazon_click');
+      if (/^(www\.)?amazon\.[a-z.]+$/.test(host)) track('author_amazon_click');
       else if (host === 'facebook.com' || host === 'www.facebook.com') track('author_facebook_click');
       else if (host === 'instagram.com' || host === 'www.instagram.com') track('author_instagram_click');
       else if (host === 'youtube.com' || host === 'www.youtube.com') track('author_youtube_click');
