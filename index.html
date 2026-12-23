@@ -33,6 +33,34 @@
       return true;
     } catch (error) { return false; }
   }
+  // Record one arrival per tab session without triggering a visitor notification.
+  try {
+    const sessionKey = 'markoneilbooks_author_arrival_v1';
+    if (sessionStorage.getItem(sessionKey) !== 'yes') {
+      const params = new URLSearchParams(window.location.search);
+      let referrerHost = '';
+      try {
+        referrerHost = document.referrer ? new URL(document.referrer).hostname.toLowerCase() : '';
+      } catch (error) { /* Ignore malformed referrers. */ }
+      const data = new URLSearchParams({
+        event: 'author_arrival',
+        visitor: visitor,
+        referrer: referrerHost,
+        utm_source: (params.get('utm_source') || '').slice(0, 120),
+        utm_medium: (params.get('utm_medium') || '').slice(0, 120),
+        utm_campaign: (params.get('utm_campaign') || '').slice(0, 120)
+      });
+      let queued = false;
+      try {
+        if (navigator.sendBeacon) queued = navigator.sendBeacon(endpoint, data);
+        if (!queued) {
+          fetch(endpoint, { method: 'POST', mode: 'no-cors', body: data, keepalive: true }).catch(function () {});
+          queued = true;
+        }
+      } catch (error) { /* Tracking must never interfere with the site. */ }
+      if (queued) sessionStorage.setItem(sessionKey, 'yes');
+    }
+  } catch (error) { /* Browser privacy restrictions may prevent tracking. */ }
   if (isNew && track('author_new_visitor')) {
     try { localStorage.setItem(seenKey, 'yes'); } catch (error) {}
   }
