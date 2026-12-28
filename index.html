@@ -68,6 +68,35 @@
   if (isNew && track('author_new_visitor')) {
     try { localStorage.setItem(seenKey, 'yes'); } catch (error) {}
   }
+  // Audiobook preview events: progress is playback-position reached, not guaranteed attentive listening.
+  // All events use the site's existing visitor identifier and tracking endpoint.
+  const sampleAudio = document.querySelector('#audiobook audio');
+  if (sampleAudio) {
+    const milestonesSent = new Set();
+    function sendMilestone(percent) {
+      const name = 'author_audio_' + percent;
+      if (milestonesSent.has(name)) return;
+      milestonesSent.add(name);
+      track(name);
+    }
+    sampleAudio.addEventListener('play', function () {
+      track('author_audio_play');
+    });
+    sampleAudio.addEventListener('timeupdate', function () {
+      const duration = sampleAudio.duration;
+      if (!Number.isFinite(duration) || duration <= 0) return;
+      const pct = (sampleAudio.currentTime / duration) * 100;
+      if (pct >= 25) sendMilestone(25);
+      if (pct >= 50) sendMilestone(50);
+      if (pct >= 75) sendMilestone(75);
+    });
+    sampleAudio.addEventListener('ended', function () {
+      sendMilestone(25);
+      sendMilestone(50);
+      sendMilestone(75);
+      sendMilestone(100);
+    });
+  }
   document.addEventListener('click', function (event) {
     const link = event.target.closest('a');
     if (!link) return;
