@@ -102,9 +102,8 @@
       if (queued) sessionStorage.setItem(sessionKey, 'yes');
     }
   } catch (error) { /* Browser privacy restrictions may prevent tracking. */ }
-  if (isNew && track('author_new_visitor')) {
-    try { localStorage.setItem(seenKey, 'yes'); } catch (error) {}
-  }
+  // Site arrivals are reported by traffic sources; no redundant first-time event.
+  if (isNew) { try { localStorage.setItem(seenKey, 'yes'); } catch (error) {} }
   // Audiobook preview events: progress is playback-position reached, not guaranteed attentive listening.
   // All events use the site's existing visitor identifier and tracking endpoint.
   const sampleAudio = document.querySelector('#listen audio');
@@ -139,17 +138,20 @@
     const link = event.target.closest('a');
     if (!link) return;
     const label = (link.textContent || '').trim().toLowerCase();
-    if (label === 'get the book' || link.closest('#buy')) track('author_get_book');
-    if (label === 'i’d love to help!' || label === "i'd love to help!" || destinationToHelp(link)) track('author_help_click');
-    // Track outbound retailer and social links separately from section buttons.
+    // Count format selections as clicks, not purchases.
     try {
-      const destination = new URL(link.href, window.location.href);
-      const host = destination.hostname.toLowerCase();
-      if (/^(www\.)?amazon\.[a-z.]+$/.test(host)) track('author_amazon_click');
-      else if (host === 'facebook.com' || host === 'www.facebook.com') track('author_facebook_click');
-      else if (host === 'instagram.com' || host === 'www.instagram.com') track('author_instagram_click');
-      else if (host === 'youtube.com' || host === 'www.youtube.com') track('author_youtube_click');
-    } catch (error) { /* Ignore links without a valid destination. */ }
+      const pathname = new URL(link.href, window.location.href).pathname.toLowerCase();
+      if (pathname === '/paperback.html') track('author_paperback_click');
+      else if (pathname === '/ebook.html') track('author_ebook_click');
+      else if (pathname === '/audio.html') track('author_audiobook_click');
+      if (label === 'get the book' && !['/paperback.html', '/ebook.html', '/audio.html'].includes(pathname)) track('author_get_book');
+      if (label === 'i’d love to help!' || label === "i'd love to help!" || destinationToHelp(link)) track('author_help_click');
+      // Count individual social-icon taps without guessing from other external links.
+      if (link.classList.contains('social-icon')) {
+        const channel = (link.getAttribute('aria-label') || '').toLowerCase();
+        if (['facebook', 'instagram', 'youtube', 'tiktok', 'pinterest'].includes(channel)) track('author_' + channel + '_click');
+      }
+    } catch (error) { /* Tracking must never interfere with navigation. */ }
   });
 })();
 </script></body></html>
